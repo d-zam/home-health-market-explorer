@@ -1,0 +1,60 @@
+version: 2
+
+sources:
+  - name: cms
+    description: "Public Medicare data from data.cms.gov."
+    tables:
+      - name: home_health_latest
+        description: >
+          Medicare Post-Acute Care Utilization, Home Health Agency, latest year.
+          One row per provider, state, or nation (see SMRY_CTGRY). Every column
+          arrives as text. Some values are the symbols * or + instead of numbers.
+          Only the columns used in staging are documented here.
+        config:
+          meta:
+            external_location: "data/raw/home_health_latest.jsonl"
+        columns:
+          - name: YEAR
+            description: "The year of data."
+          - name: YEAR_TYPE
+            description: "Identifies if the data is for calendar year (CY) or fiscal year (FY)."
+          - name: SMRY_CTGRY
+            description: "Level of the row: NATION, STATE, or PROVIDER. Filter on this before aggregating, because the levels overlap."
+          - name: SRVC_CTGRY
+            description: "Post-acute care setting. HH (home health) in this dataset."
+          - name: PRVDR_ID
+            description: "The provider's 6-digit CMS Certification Number (CCN). Keep as text. The national row holds the text NATIONAL TOTAL."
+          - name: PRVDR_NAME
+            description: "The provider name, as reported in the Provider of Services file."
+          - name: PRVDR_CITY
+            description: "The city where the provider is located, as reported in the Provider of Services file."
+          - name: STATE
+            description: "Postal abbreviation of the state where the provider is located (50 states, DC, and Puerto Rico). The national row holds the text NATIONAL TOTAL."
+          - name: PRVDR_ZIP
+            description: "The provider's ZIP code, as reported in the Provider of Services file. Keep as text. Not reported at the state and national levels."
+          - name: BENE_DSTNCT_CNT
+            description: "Number of unique Medicare beneficiaries with at least one paid claim in the year. Distinct count, so do not sum across providers or states."
+          - name: TOT_EPSD_STAY_CNT
+            description: "Total count of home health episodes in the calendar year. The CMS dictionary defines these as 60-day episodes; confirm the definition for 2020 onward before comparing years."
+          - name: TOT_SRVC_DAYS
+            description: "Total count of covered days delivered by the provider in the year."
+          - name: TOT_CHRG_AMT
+            description: "Total charges submitted by the provider."
+          - name: TOT_MDCR_PYMT_AMT
+            description: "Total amount that Medicare paid after deductible and coinsurance amounts have been deducted."
+          - name: TOT_MDCR_STDZD_PYMT_AMT
+            description: "Total amount that Medicare paid adjusted for geographic differences in payment rates."
+          - name: TOT_OUTLIER_PYMT_AMT
+            description: "Total amount that Medicare paid for episodes that were extraordinarily costly to the provider."
+          - name: BENE_DUAL_PCT
+            description: "Percent of Medicare beneficiaries qualified to receive Medicare and Medicaid benefits, can also be referred to as dual eligibility. Beneficiaries are classified as a dual if in any month in the given calendar year they were receiving full or partial Medicaid benefits."
+          - name: BENE_RRL_PCT
+            description: "Percent of Medicare beneficiaries who receive their Medicare correspondence in a rural area based on having a Core-Based Statistical Area (CBSA) designation equal to Non-CBSA."
+          - name: BENE_AVG_AGE
+            description: "The arithmetic mean age of beneficiaries, calculated at the end of the calendar year or at the time of validated death."
+          - name: BENE_MALE_PCT
+            description: "Percent of beneficiaries who are male."
+          - name: BENE_FEML_PCT
+            description: "Percent of beneficiaries who are female."
+          - name: BENE_AVG_RISK_SCRE
+            description: "The arithmetic mean Hierarchical Condition Category (HCC) risk score of beneficiaries."
