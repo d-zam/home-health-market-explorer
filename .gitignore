@@ -224,3 +224,8 @@ __marimo__/
 
 # Raw API downloads
 /data/
+
+# dbt
+.user.yml
+/logs/
+/target/

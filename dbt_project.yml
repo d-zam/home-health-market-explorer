@@ -1,6 +1,7 @@
 name: home_health
 version: "1.0.0"
 profile: home_health
+analysis-paths: ["checks"]
 
 models:
   home_health:
