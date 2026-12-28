@@ -1,0 +1,10 @@
+models:
+  - name: stg_cms__home_health
+    description: "CMS home health data, renamed and typed. Mixes provider, state, and national rows, so filter on summary_category."
+    columns:
+      - name: summary_category
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['PROVIDER', 'STATE', 'NATION']

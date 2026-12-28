@@ -1,0 +1,11 @@
+name: home_health
+version: "1.0.0"
+profile: home_health
+
+models:
+  home_health:
+    staging:
+      +materialized: view
+
+    marts:
+      +materialized: table

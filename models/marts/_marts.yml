@@ -1,0 +1,26 @@
+models:
+  - name: fct_agency_year
+    description: "One row per home health agency per year."
+    columns:
+      - name: agency_year_key
+        description: "Unique key: provider_id and year."
+        data_tests:
+          - unique
+          - not_null
+      - name: beneficiary_distinct_count
+        description: "Unique Medicare patients. Do not sum across agencies."
+        data_tests:
+          - not_null
+
+  - name: fct_state_year
+    description: "One row per state per year, using CMS's own state totals."
+    columns:
+      - name: state_year_key
+        description: "Unique key: state and year."
+        data_tests:
+          - unique
+          - not_null
+      - name: beneficiary_distinct_count
+        description: "Unique Medicare patients in the state. Do not sum across states."
+        data_tests:
+          - not_null
