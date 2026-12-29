@@ -58,3 +58,8 @@ sources:
             description: "Percent of beneficiaries who are female."
           - name: BENE_AVG_RISK_SCRE
             description: "The arithmetic mean Hierarchical Condition Category (HCC) risk score of beneficiaries."
+      - name: home_health_quality
+        description: "Quality ratings for every home health agency registered with Medicare. One row per agency. A dash (-) means there is no value, and the matching footnote column says why."
+        config:
+          meta:
+            external_location: "data/raw/home_health_quality.jsonl"

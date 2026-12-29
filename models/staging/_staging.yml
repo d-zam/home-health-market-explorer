@@ -8,3 +8,11 @@ models:
           - accepted_values:
               arguments:
                 values: ['PROVIDER', 'STATE', 'NATION']
+  - name: stg_cms__agency_quality
+    description: "Quality ratings, renamed and typed. One row per agency."
+    columns:
+      - name: provider_id
+        description: "CMS Certification Number. Joins to provider_id in fct_agency_year."
+        data_tests:
+          - unique
+          - not_null
