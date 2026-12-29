@@ -2,6 +2,7 @@ select
     state || '-' || year as state_year_key,
     year,
     year_type,
+    make_date(year, 1, 1) as year_start_date,
     service_category,
     state,
     beneficiary_distinct_count,

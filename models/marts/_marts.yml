@@ -14,13 +14,66 @@ models:
 
   - name: fct_state_year
     description: "One row per state per year, using CMS's own state totals."
+    semantic_model:
+      enabled: true
+      name: state_year
+    agg_time_dimension: year_start_date
     columns:
       - name: state_year_key
         description: "Unique key: state and year."
+        entity:
+          type: primary
+          name: state_year
         data_tests:
           - unique
           - not_null
+      - name: year_start_date
+        description: "January 1 of the data year. Used as the time dimension."
+        granularity: year
+        dimension:
+          type: time
+      - name: state
+        description: "Two-letter state code."
+        dimension:
+          type: categorical
       - name: beneficiary_distinct_count
         description: "Unique Medicare patients in the state. Do not sum across states."
         data_tests:
           - not_null
+    metrics:
+      - name: standardized_payments
+        label: "Standardized Medicare payments"
+        description: "Medicare payments adjusted for regional differences in payment rates."
+        type: simple
+        agg: sum
+        expr: total_medicare_standardized_payment_amount
+      - name: episodes
+        label: "Episodes"
+        description: "Total home health episodes."
+        type: simple
+        agg: sum
+        expr: total_episode_count
+      - name: state_beneficiaries
+        label: "Patients"
+        description: "Unique Medicare patients in a state. Only valid when grouped by state and year."
+        type: simple
+        agg: sum
+        expr: beneficiary_distinct_count
+      - name: standardized_payment_per_patient
+        label: "Standardized payment per patient"
+        description: "Standardized payments divided by unique patients. Only valid when grouped by state and year."
+        type: ratio
+        numerator: standardized_payments
+        denominator: state_beneficiaries
+      - name: episodes_per_patient
+        label: "Episodes per patient"
+        description: "Episodes divided by unique patients. Only valid when grouped by state and year."
+        type: ratio
+        numerator: episodes
+        denominator: state_beneficiaries
+      - name: standardized_payment_per_episode
+        label: "Standardized payment per episode"
+        description: "Standardized payments divided by episodes. Only valid when grouped by state and year."
+        type: ratio
+        numerator: standardized_payments
+        denominator: episodes
