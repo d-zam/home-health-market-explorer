@@ -73,7 +73,7 @@ models:
         denominator: state_beneficiaries
       - name: standardized_payment_per_episode
         label: "Standardized payment per episode"
-        description: "Standardized payments divided by episodes. Only valid when grouped by state and year."
+        description: "Standardized payments divided by episodes. Safe at any grouping, because both can be summed."
         type: ratio
         numerator: standardized_payments
         denominator: episodes

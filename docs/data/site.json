@@ -1,0 +1,83 @@
+{
+  "tables": {
+    "fct_state_year": {
+      "state_year_key": "VARCHAR",
+      "year": "INTEGER",
+      "year_type": "VARCHAR",
+      "year_start_date": "DATE",
+      "service_category": "VARCHAR",
+      "state": "VARCHAR",
+      "beneficiary_distinct_count": "INTEGER",
+      "total_episode_count": "INTEGER",
+      "total_service_days": "INTEGER",
+      "total_charge_amount": "DECIMAL(18,2)",
+      "total_medicare_payment_amount": "DECIMAL(18,2)",
+      "total_medicare_standardized_payment_amount": "DECIMAL(18,2)",
+      "total_outlier_payment_amount": "DECIMAL(18,2)",
+      "beneficiary_dual_percentage": "DECIMAL(5,2)",
+      "beneficiary_dual_symbol": "VARCHAR",
+      "beneficiary_rural_percentage": "DECIMAL(5,2)",
+      "beneficiary_average_age": "DECIMAL(5,2)",
+      "beneficiary_male_percentage": "DECIMAL(5,2)",
+      "beneficiary_female_percentage": "DECIMAL(5,2)",
+      "beneficiary_average_risk_score": "DECIMAL(5,2)"
+    },
+    "fct_agency_year": {
+      "agency_year_key": "VARCHAR",
+      "year": "INTEGER",
+      "year_type": "VARCHAR",
+      "service_category": "VARCHAR",
+      "provider_id": "VARCHAR",
+      "provider_name": "VARCHAR",
+      "provider_city": "VARCHAR",
+      "state": "VARCHAR",
+      "provider_zip": "VARCHAR",
+      "beneficiary_distinct_count": "INTEGER",
+      "total_episode_count": "INTEGER",
+      "total_service_days": "INTEGER",
+      "total_charge_amount": "DECIMAL(18,2)",
+      "total_medicare_payment_amount": "DECIMAL(18,2)",
+      "total_medicare_standardized_payment_amount": "DECIMAL(18,2)",
+      "total_outlier_payment_amount": "DECIMAL(18,2)",
+      "beneficiary_dual_percentage": "DECIMAL(5,2)",
+      "beneficiary_dual_symbol": "VARCHAR",
+      "beneficiary_rural_percentage": "DECIMAL(5,2)",
+      "beneficiary_average_age": "DECIMAL(5,2)",
+      "beneficiary_male_percentage": "DECIMAL(5,2)",
+      "beneficiary_female_percentage": "DECIMAL(5,2)",
+      "beneficiary_average_risk_score": "DECIMAL(5,2)"
+    }
+  },
+  "queries": [
+    {
+      "question": "Where do patients get the most episodes of care?",
+      "note": "An episode is one billed period of home health care.",
+      "from_metric": "episodes_per_patient",
+      "sql": "SELECT\n  metric_time__year\n  , state_year__state\n  , CAST(episodes AS DOUBLE) / CAST(NULLIF(state_beneficiaries, 0) AS DOUBLE) AS episodes_per_patient\nFROM (\n  SELECT\n    DATE_TRUNC('year', year_start_date) AS metric_time__year\n    , state AS state_year__state\n    , SUM(total_episode_count) AS episodes\n    , SUM(beneficiary_distinct_count) AS state_beneficiaries\n  FROM \"home_health\".\"main\".\"fct_state_year\" state_year_src_10000\n  GROUP BY\n    DATE_TRUNC('year', year_start_date)\n    , state\n) subq_5\nORDER BY episodes_per_patient DESC"
+    },
+    {
+      "question": "Where does Medicare pay the most per patient?",
+      "note": "Payments are standardized, which removes regional differences in rates.",
+      "from_metric": "standardized_payment_per_patient",
+      "sql": "SELECT\n  metric_time__year\n  , state_year__state\n  , CAST(standardized_payments AS DOUBLE) / CAST(NULLIF(state_beneficiaries, 0) AS DOUBLE) AS standardized_payment_per_patient\nFROM (\n  SELECT\n    DATE_TRUNC('year', year_start_date) AS metric_time__year\n    , state AS state_year__state\n    , SUM(total_medicare_standardized_payment_amount) AS standardized_payments\n    , SUM(beneficiary_distinct_count) AS state_beneficiaries\n  FROM \"home_health\".\"main\".\"fct_state_year\" state_year_src_10000\n  GROUP BY\n    DATE_TRUNC('year', year_start_date)\n    , state\n) subq_5\nORDER BY standardized_payment_per_patient DESC"
+    },
+    {
+      "question": "Where does each episode cost the most?",
+      "note": "Compare this with the first question. A high cost per patient doesn't always mean a high cost per episode.",
+      "from_metric": "standardized_payment_per_episode",
+      "sql": "SELECT\n  metric_time__year\n  , state_year__state\n  , CAST(standardized_payments AS DOUBLE) / CAST(NULLIF(episodes, 0) AS DOUBLE) AS standardized_payment_per_episode\nFROM (\n  SELECT\n    DATE_TRUNC('year', year_start_date) AS metric_time__year\n    , state AS state_year__state\n    , SUM(total_medicare_standardized_payment_amount) AS standardized_payments\n    , SUM(total_episode_count) AS episodes\n  FROM \"home_health\".\"main\".\"fct_state_year\" state_year_src_10000\n  GROUP BY\n    DATE_TRUNC('year', year_start_date)\n    , state\n) subq_5\nORDER BY standardized_payment_per_episode DESC"
+    },
+    {
+      "question": "Which are the largest agencies in Pennsylvania?",
+      "note": "Change 'PA' to any other state code and run it again.",
+      "from_metric": null,
+      "sql": "SELECT\n    provider_name,\n    provider_city,\n    beneficiary_distinct_count AS patients,\n    total_medicare_payment_amount AS medicare_paid\nFROM fct_agency_year\nWHERE state = 'PA'\nORDER BY patients DESC\nLIMIT 20"
+    },
+    {
+      "question": "Why can't you add up patients across agencies?",
+      "note": "Some patients use more than one agency, so adding agencies together counts them more than once.",
+      "from_metric": null,
+      "sql": "WITH agencies AS (\n    SELECT state, year, SUM(beneficiary_distinct_count) AS added_up\n    FROM fct_agency_year\n    GROUP BY state, year\n)\n\nSELECT\n    s.state,\n    a.added_up,\n    s.beneficiary_distinct_count AS actual_patients,\n    ROUND(100.0 * a.added_up / s.beneficiary_distinct_count - 100, 1) AS percent_over\nFROM fct_state_year AS s\nJOIN agencies AS a ON s.state = a.state AND s.year = a.year\nORDER BY percent_over DESC"
+    }
+  ]
+}

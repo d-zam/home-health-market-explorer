@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home Health Market Explorer, by Dasha Zamora</title>
+<meta name="description" content="Explore 2024 Medicare home health data by state and agency, with SQL you can run in your browser.">
+<style>
+@font-face { font-family: "Gabarito"; font-weight: 400 900; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/@fontsource-variable/gabarito@6.0.0/files/gabarito-latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: "Atkinson"; font-weight: 200 800; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/@fontsource-variable/atkinson-hyperlegible-next@6.0.0/files/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2"); }
+
+:root {
+  --lime: #c6f25c;
+  --lime-light: #e6fab5;
+  --pink: #ff9fc8;
+  --pink-light: #ffd9e8;
+  --yellow: #ffe95c;
+  --yellow-light: #fff6bd;
+  --ink: #40122f;
+  --paper: #ffffff;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.55 "Atkinson", system-ui, sans-serif; }
+h1, h2 { font-family: "Gabarito", system-ui, sans-serif; line-height: 1.1; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(2.25rem, 5vw, 3.5rem); font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: 1.5rem; font-weight: 700; }
+p { margin: 0; max-width: 65ch; }
+a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+a:hover { background: var(--yellow); }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.wrap { width: min(1120px, 100% - 3rem); margin-inline: auto; }
+
+header { background: var(--lime-light); padding-block: 2rem 3rem; }
+header h1 { margin-top: 1.75rem; }
+header p { margin-top: 1rem; font-size: 1.1875rem; }
+
+.explorer { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 3rem; padding-block: 3rem; align-items: start; }
+.questions { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.questions button { width: 100%; padding: 0.8rem 1rem; border: 0; background: var(--yellow-light); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.questions button:hover { background: var(--yellow); }
+.questions button[aria-pressed="true"] { background: var(--pink); font-weight: 650; }
+
+#note { margin-top: 0.5rem; min-height: 1.55em; }
+label { display: block; margin-top: 1.25rem; font-weight: 650; }
+textarea { width: 100%; height: 17rem; margin-top: 0.4rem; padding: 1rem; border: 2px solid var(--ink); background: var(--paper); color: inherit; font: 0.9375rem/1.5 ui-monospace, Menlo, Consolas, monospace; resize: vertical; tab-size: 4; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: center; margin-top: 0.75rem; }
+#run { padding: 0.7rem 1.5rem; border: 0; border-radius: 6px; background: var(--ink); color: var(--paper); font: inherit; font-weight: 650; cursor: pointer; }
+#run:hover:enabled { background: var(--pink); color: var(--ink); }
+#run:disabled { opacity: 0.55; cursor: default; }
+#status.error { padding: 0.6rem 0.9rem; background: var(--pink-light); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.results { margin-top: 1.25rem; max-height: 30rem; overflow: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 1rem; }
+th { position: sticky; top: 0; background: var(--lime); text-align: left; }
+th, td { padding: 0.5rem 0.9rem; white-space: nowrap; }
+tbody tr:nth-child(even) { background: var(--yellow-light); }
+.number { text-align: right; font-variant-numeric: tabular-nums; }
+
+.about { background: var(--pink-light); padding-block: 3rem; }
+.about .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem 3rem; }
+.about p { margin-top: 0.75rem; }
+summary { cursor: pointer; font-weight: 650; margin-top: 0.75rem; }
+.about ul { margin: 0.5rem 0 0; padding-left: 1.2rem; font: 0.875rem/1.6 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+
+@media (max-width: 800px) {
+  .explorer, .about .wrap { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a href="https://www.daryazamora.com/">Dasha Zamora</a>
+    <h1>Home Health Market Explorer</h1>
+    <p>Medicare paid for home health care for about 2.6 million people in 2024. Pick a question to see how that care differs by state and agency, or change the SQL and ask your own.</p>
+  </div>
+</header>
+
+<main>
+  <div class="wrap explorer">
+    <section>
+      <h2>Pick a question</h2>
+      <ul class="questions" id="questions"></ul>
+    </section>
+    <section>
+      <h2 id="title">Results</h2>
+      <p id="note"></p>
+      <label for="sql">SQL</label>
+      <textarea id="sql" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <div class="actions">
+        <button id="run" disabled>Run query</button>
+        <span id="status" role="status">Loading the data</span>
+      </div>
+      <div class="results" id="results" tabindex="0" role="region" aria-label="Query results"></div>
+    </section>
+  </div>
+
+  <section class="about">
+    <div class="wrap">
+      <div>
+        <h2>How it works</h2>
+        <p>Python pulls the data from the CMS API, dbt cleans and tests it, and a semantic layer defines each metric once. The metric queries here are written by MetricFlow from those definitions.</p>
+        <p>Queries run in your browser with DuckDB, so you can't break anything. <a href="https://github.com/d-zam/home-health-market-explorer">See the code on GitHub</a>.</p>
+        <p>Source: CMS Medicare Post-Acute Care Utilization, 2024. Covers Original Medicare only, not Medicare Advantage.</p>
+      </div>
+      <div>
+        <h2>Tables you can query</h2>
+        <div id="tables"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+import * as duckdb from "https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.33.1-dev57.0/+esm";
+
+const MAX_ROWS = 500;
+const READY = "Ready to run";
+const el = (id) => document.getElementById(id);
+let connection;
+
+function setStatus(message, isError = false) {
+  el("status").textContent = message;
+  el("status").classList.toggle("error", isError);
+}
+
+// Start DuckDB in the browser
+async function startDatabase() {
+  const bundle = await duckdb.selectBundle(duckdb.getJsDelivrBundles());
+  const workerUrl = URL.createObjectURL(
+    new Blob([`importScripts("${bundle.mainWorker}");`], { type: "text/javascript" })
+  );
+  const db = new duckdb.AsyncDuckDB(new duckdb.VoidLogger(), new Worker(workerUrl));
+  await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
+  URL.revokeObjectURL(workerUrl);
+  return db;
+}
+
+// Load each CSV into a table, using the column types from dbt.
+// The database is named home_health so that MetricFlow's SQL works unchanged.
+async function loadTables(db, tables) {
+  const conn = await db.connect();
+  await conn.query("ATTACH ':memory:' AS home_health; USE home_health;");
+  for (const [table, columns] of Object.entries(tables)) {
+    const response = await fetch(`data/${table}.csv`);
+    if (!response.ok) throw new Error(`Couldn't load ${table}.csv`);
+    await db.registerFileText(`${table}.csv`, await response.text());
+    const types = Object.entries(columns).map(([name, type]) => `'${name}': '${type}'`).join(", ");
+    await conn.query(`CREATE TABLE ${table} AS SELECT * FROM read_csv('${table}.csv', header = true, columns = {${types}})`);
+  }
+  return conn;
+}
+
+function formatValue(value, type) {
+  if (value === null) return "";
+  if (type.startsWith("DATE") || type.startsWith("TIMESTAMP")) return String(value).slice(0, 10);
+  if (isNumber(type)) return Number(value).toLocaleString("en-US", { maximumFractionDigits: 2 });
+  return String(value);
+}
+
+const isNumber = (type) => /INT|DECIMAL|DOUBLE|FLOAT/.test(type);
+
+function showTable(names, types, rows) {
+  const table = document.createElement("table");
+  const headRow = table.createTHead().insertRow();
+  names.forEach((name, i) => {
+    const th = document.createElement("th");
+    th.scope = "col";
+    th.textContent = name;
+    if (isNumber(types[i])) th.className = "number";
+    headRow.append(th);
+  });
+  const body = table.createTBody();
+  for (const row of rows) {
+    const tr = body.insertRow();
+    names.forEach((name, i) => {
+      const td = tr.insertCell();
+      // Years look wrong with a comma, so leave them alone
+      td.textContent = name === "year" ? String(row[i] ?? "") : formatValue(row[i], types[i]);
+      if (isNumber(types[i])) td.className = "number";
+    });
+  }
+  el("results").replaceChildren(table);
+}
+
+async function runQuery() {
+  const sql = el("sql").value.trim().replace(/;\s*$/, "");
+  if (!sql) return setStatus("Write a query or pick a question first.", true);
+  el("run").disabled = true;
+  setStatus("Running");
+  try {
+    const described = (await connection.query(`DESCRIBE ${sql}`)).toArray();
+    const names = described.map((row) => row.column_name);
+    const types = described.map((row) => row.column_type);
+    // Send every value back as text, so large numbers and dates arrive intact
+    const asText = names.map((_, i) => `CAST(c${i} AS VARCHAR) AS c${i}`).join(", ");
+    const aliases = names.map((_, i) => `c${i}`).join(", ");
+    const result = await connection.query(
+      `SELECT ${asText} FROM (${sql}\n) AS q(${aliases}) LIMIT ${MAX_ROWS + 1}`
+    );
+    const rows = result.toArray().map((row) => names.map((_, i) => row[`c${i}`]));
+    showTable(names, types, rows.slice(0, MAX_ROWS));
+    setStatus(rows.length > MAX_ROWS ? `First ${MAX_ROWS} rows` : `${rows.length} ${rows.length === 1 ? "row" : "rows"}`);
+  } catch (error) {
+    el("results").replaceChildren();
+    setStatus(error.message, true);
+  }
+  el("run").disabled = false;
+}
+
+function pickQuestion(query, button) {
+  document.querySelectorAll("#questions button").forEach((b) => b.setAttribute("aria-pressed", b === button));
+  el("title").textContent = query.question;
+  el("note").textContent = query.note;
+  el("sql").value = query.sql;
+  el("results").replaceChildren();
+  if (connection) setStatus(READY);
+}
+
+function showPage(site) {
+  for (const query of site.queries) {
+    const button = document.createElement("button");
+    button.textContent = query.question;
+    button.addEventListener("click", () => pickQuestion(query, button));
+    const item = document.createElement("li");
+    item.append(button);
+    el("questions").append(item);
+  }
+  for (const [table, columns] of Object.entries(site.tables)) {
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = table;
+    const list = document.createElement("ul");
+    for (const name of Object.keys(columns)) {
+      const item = document.createElement("li");
+      item.textContent = name;
+      list.append(item);
+    }
+    details.append(summary, list);
+    el("tables").append(details);
+  }
+  document.querySelector("#questions button").click();
+}
+
+el("run").addEventListener("click", runQuery);
+el("sql").addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && connection) {
+    event.preventDefault();
+    runQuery();
+  }
+});
+
+try {
+  const response = await fetch("data/site.json");
+  if (!response.ok) throw new Error("Couldn't load site.json");
+  const site = await response.json();
+  showPage(site);
+  setStatus("Starting the database. The first visit takes a few seconds.");
+  connection = await loadTables(await startDatabase(), site.tables);
+  el("run").disabled = false;
+  setStatus(READY);
+} catch (error) {
+  setStatus(`The page couldn't load its data. Refresh to try again. (${error.message})`, true);
+}
+</script>
+</body>
+</html>
