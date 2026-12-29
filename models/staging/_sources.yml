@@ -63,3 +63,18 @@ sources:
         config:
           meta:
             external_location: "data/raw/home_health_quality.jsonl"
+
+      - name: home_health_zips
+        description: "ZIP codes each home health agency is listed as serving. One row per agency and ZIP code. From the CMS archive dated November 2025, downloaded by hand."
+        config:
+          meta:
+            external_location: "read_csv('data/raw/home_health_zips.csv', all_varchar = true)"
+
+  - name: cdc
+    description: "Public health data from the Centers for Disease Control and Prevention."
+    tables:
+      - name: places
+        description: "CDC PLACES estimates of disability among adults. One row per ZIP code area and measure. Estimates are modeled from a 2023 survey and cover all adults, not only people on Medicare."
+        config:
+          meta:
+            external_location: "data/raw/cdc_places.jsonl"

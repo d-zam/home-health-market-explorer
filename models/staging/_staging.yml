@@ -16,3 +16,52 @@ models:
         data_tests:
           - unique
           - not_null
+
+  - name: stg_cms__agency_zips
+    description: "ZIP codes each agency is listed as serving. One row per agency and ZIP code."
+    data_tests:
+      - unique:
+          name: unique_agency_and_zip
+          arguments:
+            column_name: "provider_id || '-' || zip_code"
+    columns:
+      - name: provider_id
+        description: "CMS Certification Number. Joins to provider_id in fct_agency_year and dim_agency."
+        data_tests:
+          - not_null
+      - name: zip_code
+        description: "Five-digit postal ZIP code, kept as text. Joins to zip_code_area in stg_cdc__places."
+        data_tests:
+          - not_null
+      - name: agency_state
+        description: "The agency's own state, not the ZIP code's. Agencies near a border can serve ZIP codes in another state."
+
+  - name: stg_cdc__places
+    description: "Percent of adults with a disability, by ZIP code area. One row per area and measure."
+    data_tests:
+      - unique:
+          name: unique_area_and_measure
+          arguments:
+            column_name: "zip_code_area || '-' || measure_id"
+    columns:
+      - name: zip_code_area
+        description: "Census ZIP code area (ZCTA), kept as text. Joins to zip_code in stg_cms__agency_zips."
+        data_tests:
+          - not_null
+      - name: measure_id
+        description: "SELFCARE is trouble dressing or bathing. INDEPLIVE is trouble doing errands alone."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['SELFCARE', 'INDEPLIVE']
+      - name: adult_percentage
+        description: "Estimated percent of adults with this disability. Don't add the two measures together, because many people have both."
+        data_tests:
+          - not_null
+      - name: adult_percentage_low
+        description: "Low end of the 95 percent confidence range."
+      - name: adult_percentage_high
+        description: "High end of the 95 percent confidence range."
+      - name: adult_population
+        description: "Adults in the area. Repeats on both measure rows, so don't sum it across measures."
