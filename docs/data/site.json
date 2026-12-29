@@ -45,10 +45,37 @@
       "beneficiary_average_age": "DECIMAL(5,2)",
       "beneficiary_male_percentage": "DECIMAL(5,2)",
       "beneficiary_female_percentage": "DECIMAL(5,2)",
-      "beneficiary_average_risk_score": "DECIMAL(5,2)"
+      "beneficiary_average_risk_score": "DECIMAL(5,2)",
+      "beneficiary_dementia_percentage": "DECIMAL(5,2)",
+      "beneficiary_heart_failure_percentage": "DECIMAL(5,2)",
+      "beneficiary_stroke_percentage": "DECIMAL(5,2)",
+      "episode_skin_musculoskeletal_percentage": "DECIMAL(5,2)",
+      "episode_injury_percentage": "DECIMAL(5,2)",
+      "episode_circulatory_percentage": "DECIMAL(5,2)"
+    },
+    "fct_state_diagnosis_year": {
+      "state_diagnosis_year_key": "VARCHAR",
+      "year": "INTEGER",
+      "state": "VARCHAR",
+      "diagnosis": "VARCHAR",
+      "episode_percentage": "DECIMAL(5,2)",
+      "estimated_episode_count": "DOUBLE",
+      "episodes_per_100_patients": "DOUBLE"
     }
   },
   "queries": [
+    {
+      "question": "What is the extra care for?",
+      "note": "Compares the 13 states with the least care per patient and the 13 with the most. Numbers are episodes per 100 patients.",
+      "from_metric": null,
+      "sql": "WITH states AS (\n    SELECT\n        state,\n        year,\n        beneficiary_distinct_count AS patients,\n        NTILE(4) OVER (ORDER BY 1.0 * total_episode_count / beneficiary_distinct_count) AS state_group\n    FROM fct_state_year\n),\n\ngroups AS (\n    SELECT\n        d.diagnosis,\n        s.state_group,\n        100.0 * SUM(d.estimated_episode_count) / SUM(s.patients) AS per_100_patients\n    FROM states AS s\n    JOIN fct_state_diagnosis_year AS d ON s.state = d.state AND s.year = d.year\n    GROUP BY d.diagnosis, s.state_group\n)\n\nSELECT\n    diagnosis,\n    ROUND(MAX(per_100_patients) FILTER (state_group = 1)) AS least_care,\n    ROUND(MAX(per_100_patients) FILTER (state_group = 4)) AS most_care\nFROM groups\nGROUP BY diagnosis\nORDER BY most_care - least_care DESC"
+    },
+    {
+      "question": "How does care differ between two states?",
+      "note": "Change 'OK' and 'NJ' to any two state codes and run it again. Numbers are episodes per 100 patients.",
+      "from_metric": null,
+      "sql": "SELECT\n    diagnosis,\n    MAX(episodes_per_100_patients) FILTER (state = 'OK') AS first_state,\n    MAX(episodes_per_100_patients) FILTER (state = 'NJ') AS second_state\nFROM fct_state_diagnosis_year\nGROUP BY diagnosis\nORDER BY first_state DESC"
+    },
     {
       "question": "Where do patients get the most episodes of care?",
       "note": "An episode is one billed period of home health care.",

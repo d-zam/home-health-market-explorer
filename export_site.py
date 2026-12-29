@@ -11,11 +11,52 @@ import duckdb
 
 DATABASE = "data/home_health.duckdb"
 OUTPUT = Path("docs/data")
-TABLES = ["fct_state_year", "fct_agency_year"]
+TABLES = ["fct_state_year", "fct_agency_year", "fct_state_diagnosis_year"]
 
 # "metric" presets get their SQL from MetricFlow, so the site always matches the semantic layer.
 # "sql" presets are written by hand, for questions that don't use a metric.
 PRESETS = [
+    {
+        "question": "What is the extra care for?",
+        "note": "Compares the 13 states with the least care per patient and the 13 with the most. Numbers are episodes per 100 patients.",
+        "sql": """WITH states AS (
+    SELECT
+        state,
+        year,
+        beneficiary_distinct_count AS patients,
+        NTILE(4) OVER (ORDER BY 1.0 * total_episode_count / beneficiary_distinct_count) AS state_group
+    FROM fct_state_year
+),
+
+groups AS (
+    SELECT
+        d.diagnosis,
+        s.state_group,
+        100.0 * SUM(d.estimated_episode_count) / SUM(s.patients) AS per_100_patients
+    FROM states AS s
+    JOIN fct_state_diagnosis_year AS d ON s.state = d.state AND s.year = d.year
+    GROUP BY d.diagnosis, s.state_group
+)
+
+SELECT
+    diagnosis,
+    ROUND(MAX(per_100_patients) FILTER (state_group = 1)) AS least_care,
+    ROUND(MAX(per_100_patients) FILTER (state_group = 4)) AS most_care
+FROM groups
+GROUP BY diagnosis
+ORDER BY most_care - least_care DESC""",
+    },
+    {
+        "question": "How does care differ between two states?",
+        "note": "Change 'OK' and 'NJ' to any two state codes and run it again. Numbers are episodes per 100 patients.",
+        "sql": """SELECT
+    diagnosis,
+    MAX(episodes_per_100_patients) FILTER (state = 'OK') AS first_state,
+    MAX(episodes_per_100_patients) FILTER (state = 'NJ') AS second_state
+FROM fct_state_diagnosis_year
+GROUP BY diagnosis
+ORDER BY first_state DESC""",
+    },
     {
         "question": "Where do patients get the most episodes of care?",
         "note": "An episode is one billed period of home health care.",

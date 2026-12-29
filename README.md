@@ -1,33 +1,36 @@
 # Home Health Market Explorer
 
-Where does Medicare spend the most on home health care, and why? This project answers that with public data from the Centers for Medicare & Medicaid Services (CMS).
+About 2.6 million people on Medicare got care at home in 2024. This project uses public data from the Centers for Medicare & Medicaid Services (CMS) to ask how that care differs from state to state.
 
 **[Explore the data](https://www.daryazamora.com/home-health-market-explorer/)** in your browser, or read the **[design decisions](DESIGN.md)**.
 
 ## What I found
 
-In 2024, Medicare paid about $8,080 per home health patient in Oklahoma, compared with about $5,990 nationally, after adjusting for regional differences in payment rates.
+**States give similar amounts of home health care for injuries. For heart disease and diabetes, the amount depends on where you live.**
 
-The difference comes from the number of episodes, not the cost of each one:
+Episodes of care per 100 patients, by main reason:
 
-| | Episodes per patient | Payment per patient | Payment per episode |
-|---|---|---|---|
-| Oklahoma | 4.46 | $8,080 | $1,813 |
-| Texas | 4.28 | $7,863 | $1,837 |
-| Louisiana | 4.05 | $7,351 | $1,816 |
-| US | 3.08 | $5,987 | $1,944 |
+| | 13 states with the least care | 13 states with the most |
+|---|---|---|
+| Heart and circulatory disease | 46 | 91 |
+| Skin, muscle, and joint problems | 34 | 60 |
+| Diabetes and other metabolic conditions | 13 | 43 |
+| Aftercare | 46 | 41 |
+| Injury | 30 | 34 |
 
-The data doesn't show why patients in these states have more episodes.
+These are the five most common reasons in the states with the most care. States include DC and Puerto Rico.
+
+The data shows where care differs, not why, or which amount is right. Some states may have more people with these conditions, or give each person more episodes. This data can't separate the two.
 
 ## How it works
 
 | Step | Tool | Where |
 |---|---|---|
-| Pull the data from the CMS API, with paging and retries | Python | `fetch_cms.py` |
+| Pull data from two CMS APIs, with paging and retries | Python | `fetch_cms.py`, `fetch_quality.py`, `cms_api.py` |
 | Clean, type, and test it | dbt, DuckDB | `models/staging` |
 | Build one table per grain | dbt | `models/marts` |
 | Define each metric once | dbt semantic layer (MetricFlow) | `models/marts/_marts.yml` |
-| Compare agency totals with CMS state totals | dbt | `checks` |
+| Check totals and explore patterns | dbt | `checks` |
 | Export the tables and metric queries for the website | Python | `export_site.py` |
 | Run queries in the browser | DuckDB-WASM | `docs` |
 
@@ -42,7 +45,8 @@ python3.13 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 
-python fetch_cms.py      # download the raw data
+python fetch_cms.py      # download home health care data
+python fetch_quality.py  # download agency quality ratings
 dbt build                # build and test the tables
 python export_site.py    # export the data for the website
 ```
@@ -59,6 +63,13 @@ Open the website locally at `http://localhost:8000`:
 python -m http.server 8000 -d docs
 ```
 
-## Data source
+## Data sources
 
-[Medicare Post-Acute Care Utilization, Home Health Agency](https://data.cms.gov/provider-summary-by-type-of-service/medicare-post-acute-care-hospice/medicare-post-acute-care-utilization-home-health-agency), 2024. It covers Original Medicare only, not Medicare Advantage. It is summary data and contains no patient records.
+- **[Medicare Post-Acute Care Utilization, Home Health Agency](https://data.cms.gov/provider-summary-by-type-of-service/medicare-post-acute-care-hospice/medicare-post-acute-care-utilization-home-health-agency)**, 2024. All of the findings come from this one. It covers Original Medicare only, not Medicare Advantage.
+- **[Home Health Care Agencies](https://data.cms.gov/provider-data/dataset/6jpm-sxkc)**, quality ratings. Loaded, but not used in the findings, because it covers a different year. [DESIGN.md](DESIGN.md) explains why.
+
+Both are summary data and contain no patient records.
+
+## How I built it
+
+I built this project with Claude. I chose the questions, made the modeling decisions, and tested the results.

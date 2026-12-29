@@ -1,5 +1,5 @@
 models:
-#Fact tables
+# Fact tables
   - name: fct_agency_year
     description: "One row per home health agency per year."
     columns:
@@ -41,17 +41,7 @@ models:
         description: "Unique Medicare patients in the state. Do not sum across states."
         data_tests:
           - not_null
-#Dimension tables
-  - name: dim_agency
-    description: "One row per agency, with its current quality ratings. Agencies without a quality record are kept, with has_quality_record set to false."
-    columns:
-      - name: provider_id
-        description: "CMS Certification Number. Joins to fct_agency_year."
-        data_tests:
-          - unique
-          - not_null
-
-#Semantic metrics
+    # Metrics must stay inside fct_state_year, because they use its semantic model
     metrics:
       - name: standardized_payments
         label: "Standardized Medicare payments"
@@ -89,3 +79,28 @@ models:
         type: ratio
         numerator: standardized_payments
         denominator: episodes
+
+  - name: fct_state_diagnosis_year
+    description: "One row per state, year, and main reason for care."
+    columns:
+      - name: state_diagnosis_year_key
+        description: "Unique key: state, year, and diagnosis."
+        data_tests:
+          - unique
+          - not_null
+      - name: episode_percentage
+        description: "Percent of the state's episodes with this main diagnosis, rounded to a whole number by CMS."
+      - name: estimated_episode_count
+        description: "Total episodes multiplied by the percent. An estimate, because the percent is rounded. Can be summed."
+      - name: episodes_per_100_patients
+        description: "Estimated episodes for this reason, per 100 home health patients in the state. Do not sum across states."
+
+# Dimension tables
+  - name: dim_agency
+    description: "One row per agency, with its current quality ratings. The ratings cover 2025, so don't compare them directly with 2024 care. Agencies without a quality record are kept, with has_quality_record set to false."
+    columns:
+      - name: provider_id
+        description: "CMS Certification Number. Joins to fct_agency_year."
+        data_tests:
+          - unique
+          - not_null

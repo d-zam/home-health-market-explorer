@@ -33,11 +33,13 @@ For the dual-eligible percentage, about 27% of rows are affected, so I keep the 
 
 Counts and payments use `cast`, which fails on bad data. Only the columns likely to hold symbols use `try_cast`.
 
-## 4. No agency dimension yet
+## 4. Diagnoses are rows, not columns
 
-Each agency has a name, city, state, and ZIP code, which could be a `dim_agency` table. With one year of data there is one row per agency, so a dimension would add a join and no new information.
+CMS sends the main reason for care as 15 separate percent columns. I turned them into rows in `stg_cms__diagnoses`, so reasons can be ranked and compared without naming all 15 every time.
 
-**What would change this:** loading earlier years. Agencies change names and move, and a dimension would be the place to track that.
+`fct_state_diagnosis_year` then converts each percent into episodes per 100 patients. That step changed the finding. The injury *share* of episodes falls sharply in states with more care, which looks like those states neglect injuries. The number of injury episodes per patient barely changes. The share only shrinks because there is more of everything else.
+
+**Trade-off:** CMS rounds the percents to whole numbers, so the episode counts are estimates.
 
 ## 5. Metrics are defined in a semantic layer
 
@@ -53,12 +55,31 @@ The data is small, public, and updated about once a year. The site loads CSV fil
 
 **What would change this:** private data, larger tables, or frequent updates. Then the site should query a warehouse, with logins and access controls.
 
+## 7. Quality ratings are loaded, but left out of the findings
+
+I joined CMS quality ratings to the agencies to ask whether more care goes with better results. I left the comparison out for three reasons:
+
+- **The years don't match.** The ratings cover 2025, and the care data covers 2024.
+- **The differences were small.** Walking scores differed by a few points between groups of agencies.
+- **It raised a question this data can't answer.** Something would have to explain *why* quality differs, such as staffing or how agencies are run, and neither source has that.
+
+The model and queries are still in the project, so the work can continue with ratings from the right year.
+
+## 8. The fetch scripts share a helper, not each other
+
+The two CMS APIs page differently, but both need the same retry logic. I put that in `cms_api.py`, and each fetch script imports it.
+
+I could have had one script import from the other. That would make it depend on code written for a different API, so a change to one could break the other for no good reason. With a helper, each script owns what is specific to its API.
+
+**Trade-off:** a mistake in the helper affects both scripts, so it should stay small and only hold what they truly share.
+
 ## Naming
 
 Columns are renamed once, in staging, to full words. Names say what a value is: `_count`, `_amount`, `_percentage`, `_id`.
 
 ## What's next
 
-- **Load 2014 to 2023** to show growth. The definition of an episode needs checking first, because a change in Medicare's payment periods could look like growth.
+- **Find quality ratings that cover 2024,** then ask whether quality varies with the number of agencies per patient, or with the conditions an agency treats.
+- **Load 2014 to 2023** to show how care has changed. The definition of an episode needs checking first, because a change in Medicare's payment periods could look like growth.
 - **Schedule the pipeline** with GitHub Actions. The API address always points to the latest year, so the year shown on the site needs to come from the data.
 - **Turn the reconciliation query into a test** once there is more than one year.
