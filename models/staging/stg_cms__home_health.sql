@@ -28,6 +28,16 @@ select
     try_cast(BENE_AVG_AGE as decimal(5, 2)) as beneficiary_average_age,
     try_cast(BENE_MALE_PCT as decimal(5, 2)) as beneficiary_male_percentage,
     try_cast(BENE_FEML_PCT as decimal(5, 2)) as beneficiary_female_percentage,
-    try_cast(BENE_AVG_RISK_SCRE as decimal(5, 2)) as beneficiary_average_risk_score
+    try_cast(BENE_AVG_RISK_SCRE as decimal(5, 2)) as beneficiary_average_risk_score,
+
+    -- long-term conditions, as a percent of patients
+    try_cast(BENE_CC_BH_ALZ_NONALZDEM_V2_PCT as decimal(5, 2)) as beneficiary_dementia_percentage,
+    try_cast(BENE_CC_PH_HF_NONIHD_V2_PCT as decimal(5, 2)) as beneficiary_heart_failure_percentage,
+    try_cast(BENE_CC_PH_STROKE_TIA_V2_PCT as decimal(5, 2)) as beneficiary_stroke_percentage,
+
+    -- main reason for care, as a percent of episodes
+    try_cast(PRMRY_DX_SKNMUSSYSTM_PCT as decimal(5, 2)) as episode_skin_musculoskeletal_percentage,
+    try_cast(PRMRY_DX_INJPOIS_PCT as decimal(5, 2)) as episode_injury_percentage,
+    try_cast(PRMRY_DX_CIRCSYSTM_PCT as decimal(5, 2)) as episode_circulatory_percentage
 
 from {{ source('cms', 'home_health_latest') }}

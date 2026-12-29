@@ -21,7 +21,13 @@ select
     beneficiary_average_age,
     beneficiary_male_percentage,
     beneficiary_female_percentage,
-    beneficiary_average_risk_score
+    beneficiary_average_risk_score,
+    beneficiary_dementia_percentage,
+    beneficiary_heart_failure_percentage,
+    beneficiary_stroke_percentage,
+    episode_skin_musculoskeletal_percentage,
+    episode_injury_percentage,
+    episode_circulatory_percentage
 
 from {{ ref('stg_cms__home_health') }}
 where summary_category = 'PROVIDER'

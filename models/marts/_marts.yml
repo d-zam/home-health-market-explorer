@@ -1,4 +1,5 @@
 models:
+#Fact tables
   - name: fct_agency_year
     description: "One row per home health agency per year."
     columns:
@@ -40,6 +41,17 @@ models:
         description: "Unique Medicare patients in the state. Do not sum across states."
         data_tests:
           - not_null
+#Dimension tables
+  - name: dim_agency
+    description: "One row per agency, with its current quality ratings. Agencies without a quality record are kept, with has_quality_record set to false."
+    columns:
+      - name: provider_id
+        description: "CMS Certification Number. Joins to fct_agency_year."
+        data_tests:
+          - unique
+          - not_null
+
+#Semantic metrics
     metrics:
       - name: standardized_payments
         label: "Standardized Medicare payments"
