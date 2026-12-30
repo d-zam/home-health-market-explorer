@@ -3,6 +3,10 @@ version: "1.0.0"
 profile: home_health
 analysis-paths: ["checks"]
 
+vars:
+  # How far a county must be from its state's rate to stand out. 0.20 means 20 percent.
+  need_vs_use_cutoff: 0.20
+
 models:
   home_health:
     staging:

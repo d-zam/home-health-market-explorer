@@ -139,6 +139,37 @@ models:
       - name: self_care_difficulty_65_plus_margin
         description: "Approximate margin of error for that estimate. If it's more than half the estimate, treat the county with caution."
 
+# Comparison tables
+  - name: county_need_vs_use
+    description: "Does home health use keep up with need? One row per county, compared with its own state. A county that stands out is worth a closer look, not proof of a shortage. Use covers Original Medicare only, and Medicaid may pay for help this data can't see."
+    columns:
+      - name: county_code
+        description: "Unique key. Joins to dim_county."
+        data_tests:
+          - unique
+          - not_null
+      - name: need_percentage
+        description: "Percent of people 65 and over with difficulty dressing or bathing. Census, 2020 to 2024."
+      - name: use_percentage
+        description: "Percent of people on Original Medicare who used home health."
+      - name: need_vs_state_percentage
+        description: "How far need is from the state's rate. 25 means 25 percent above it."
+      - name: use_vs_state_percentage
+        description: "How far use is from the state's rate. -25 means 25 percent below it."
+      - name: comparison_status
+        description: "Whether the county could be compared, and if not, why."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['compared', 'use hidden by CMS', 'need too uncertain', 'no use data', 'no need data']
+      - name: is_high_need_low_use
+        description: "True when need is above the state's rate and use is below it, both by at least the cutoff in dbt_project.yml."
+        data_tests:
+          - not_null
+      - name: evidence
+        description: "For counties that stand out: stronger if need is above the state's rate even after the margin of error, otherwise weaker."
+
 # Dimension tables
   - name: dim_agency
     description: "One row per agency, with its current quality ratings. The ratings cover 2025, so don't compare them directly with 2024 care. Agencies without a quality record are kept, with has_quality_record set to false."
