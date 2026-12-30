@@ -362,6 +362,8 @@ try {
   const site = await response.json();
   showPage(site);
   showModel(site);
+  // The questions push the diagram down, so go to it again if the link asked for it
+  if (location.hash === "#model") el("model").scrollIntoView();
   setStatus("Starting the database. The first visit takes a few seconds.");
   connection = await loadTables(await startDatabase(), site.tables);
   el("run").disabled = false;
