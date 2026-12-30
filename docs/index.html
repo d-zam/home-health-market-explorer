@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Home Health Market Explorer, by Dasha Zamora</title>
-<meta name="description" content="Explore 2024 Medicare home health data by state and agency, with SQL you can run in your browser.">
+<title>Query the home health data, by Dasha Zamora</title>
+<meta name="description" content="Compare difficulty with daily life and Medicare home health use by county, with SQL you can run in your browser.">
 <style>
 @font-face { font-family: "Gabarito"; font-weight: 400 900; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/@fontsource-variable/gabarito@6.0.0/files/gabarito-latin-wght-normal.woff2") format("woff2"); }
 @font-face { font-family: "Atkinson"; font-weight: 200 800; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/@fontsource-variable/atkinson-hyperlegible-next@6.0.0/files/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2"); }
@@ -42,6 +42,7 @@ header p { margin-top: 1rem; font-size: 1.1875rem; }
 .questions button:hover { background: var(--yellow); }
 .questions button[aria-pressed="true"] { background: var(--pink); font-weight: 650; }
 
+#title { scroll-margin-top: 1.5rem; }
 #note { margin-top: 0.5rem; min-height: 1.55em; }
 label { display: block; margin-top: 1.25rem; font-weight: 650; }
 textarea { width: 100%; height: 17rem; margin-top: 0.4rem; padding: 1rem; border: 2px solid var(--ink); background: var(--paper); color: inherit; font: 0.9375rem/1.5 ui-monospace, Menlo, Consolas, monospace; resize: vertical; tab-size: 4; }
@@ -64,6 +65,53 @@ tbody tr:nth-child(even) { background: var(--yellow-light); }
 summary { cursor: pointer; font-weight: 650; margin-top: 0.75rem; }
 .about ul { margin: 0.5rem 0 0; padding-left: 1.2rem; font: 0.875rem/1.6 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
 
+/* Data model */
+.model { padding-block: 1rem 4rem; }
+.model h2 { font-size: 2rem; }
+.model h2 + p { margin-top: 0.75rem; }
+.model h3 { font: 700 1.25rem/1.2 "Gabarito", system-ui, sans-serif; margin: 2.5rem 0 1rem; }
+.legend { list-style: none; display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin: 1rem 0 0; padding: 0; }
+.legend i { display: inline-block; width: 0.9em; height: 0.9em; vertical-align: -0.1em; border: 1px solid var(--ink); }
+.fact { --kind: var(--lime); } .dim { --kind: var(--yellow); } .mart { --kind: var(--pink); }
+.legend i, .entity h4 { background: var(--kind); }
+.diagram { display: grid; grid-template-columns: minmax(0, 1fr) 6.25rem minmax(0, 1fr) 6.25rem minmax(0, 1fr); }
+.entity { border: 2px solid var(--ink); background: var(--paper); font-size: 0.9375rem; min-width: 0; }
+.entity h4 { margin: 0; border-bottom: 2px solid var(--ink); }
+.entity h4 button { width: 100%; padding: 0.55rem 0.75rem; border: 0; background: none; color: inherit; font: 700 0.875rem/1.3 ui-monospace, Menlo, Consolas, monospace; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.entity h4 button:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+.entity p { padding: 0.6rem 0.75rem 0; font-weight: 650; line-height: 1.35; }
+.entity ul { list-style: none; margin: 0; padding: 0.5rem 0.75rem 0.75rem; font: 0.78125rem/1.75 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.entity .key { font-weight: 700; }
+.entity .key span { font: 400 0.8125rem/1 "Atkinson", system-ui, sans-serif; background: var(--yellow-light); padding: 0.1rem 0.35rem; white-space: nowrap; }
+.join { align-self: center; display: grid; gap: 0.3rem; padding: 0.4rem 0; border: 0; background: none; color: inherit; font: 0.875rem/1.2 "Atkinson", system-ui, sans-serif; text-align: center; cursor: pointer; }
+.join .on { font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; }
+.join .line { height: 0; border-top: 2px solid var(--ink); }
+.join .ends { display: flex; justify-content: space-between; padding-inline: 0.35rem; }
+.join:hover .on { background: var(--yellow); }
+.join:hover .line { border-top-width: 4px; margin-block: -1px; }
+.builds { grid-column: 1 / -1; position: relative; height: 5rem; }
+.builds::before { content: ""; position: absolute; inset: 0 16% auto; height: 1.5rem; border: 2px dashed var(--ink); border-top: 0; }
+.builds::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 2px dashed var(--ink); }
+.builds span { position: absolute; z-index: 1; left: 50%; top: 2.1rem; transform: translateX(-50%); padding: 0.1rem 0.5rem; background: var(--paper); white-space: nowrap; font-size: 0.9375rem; }
+.result { grid-column: 3; }
+.why { grid-column: 1 / 4; grid-row: 2 / 4; align-self: center; max-width: 44ch; padding: 1rem 1.25rem; background: var(--yellow-light); }
+.down, .last { grid-column: 5; }
+.down { position: relative; justify-self: center; height: 5.5rem; width: 15rem; align-content: space-between; grid-template-columns: 1fr 1fr; gap: 0; padding: 0.4rem 0; }
+.down .line { position: absolute; left: 50%; top: 0; bottom: 0; height: auto; border-top: 0; border-left: 2px solid var(--ink); }
+.down .on { align-self: center; justify-self: end; padding-right: 0.9rem; }
+.down .ends { flex-direction: column; height: 4.7rem; text-align: left; padding-inline: 0.9rem 0; }
+.down:hover .line { border-top: 0; border-left-width: 4px; margin: 0 0 0 -1px; }
+
+@media (max-width: 900px) {
+  .diagram { grid-template-columns: minmax(0, 1fr); }
+  .diagram > *, .why { grid-column: 1; grid-row: auto; }
+  .join { position: relative; justify-self: center; height: 5.5rem; align-content: space-between; grid-template-columns: 1fr 1fr; gap: 0; padding: 0.4rem 0; width: 15rem; }
+  .join .line, .join:hover .line { position: absolute; left: 50%; top: 0; bottom: 0; height: auto; margin: 0; border-top: 0; border-left: 2px solid var(--ink); }
+  .join .on { align-self: center; justify-self: end; padding-right: 0.9rem; }
+  .join .ends { flex-direction: column; height: 4.7rem; text-align: left; padding-inline: 0.9rem 0; }
+  .builds::before { display: none; }
+  .why { order: 1; margin-top: 1.5rem; max-width: none; }
+}
 @media (max-width: 800px) {
   .explorer, .about .wrap { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
 }
@@ -73,9 +121,9 @@ summary { cursor: pointer; font-weight: 650; margin-top: 0.75rem; }
 
 <header>
   <div class="wrap">
-    <nav><a href="https://www.daryazamora.com/">Dasha Zamora</a> <a href="map.html">See the county map</a></nav>
-    <h1>Home Health Market Explorer</h1>
-    <p>About 2.6 million people on Medicare got care at home in 2024. States give similar amounts of care for injuries, but for heart disease and diabetes, the amount depends on where you live. Pick a question to see how, or change the SQL and ask your own.</p>
+    <nav><a href="https://www.daryazamora.com/">Dasha Zamora</a> <a href="map.html">See the county map</a> <a href="#model">See the data model</a></nav>
+    <h1>Query the data behind the map</h1>
+    <p>In 126 counties, more older people have trouble dressing or bathing than is typical for their state, but fewer use home health care. Pick a question to see which ones, or change the SQL and ask your own.</p>
   </div>
 </header>
 
@@ -98,13 +146,45 @@ summary { cursor: pointer; font-weight: 650; margin-top: 0.75rem; }
     </section>
   </div>
 
+  <section class="model" id="model">
+    <div class="wrap">
+      <h2>How the tables fit together</h2>
+      <p>Facts hold the numbers, and dimensions describe what they're about. Select a line to load a query that makes that join, or a table name to see its rows.</p>
+      <ul class="legend"><li><i class="fact"></i> Fact</li><li><i class="dim"></i> Dimension</li><li><i class="mart"></i> Comparison, built from the others</li></ul>
+
+      <h3>Counties</h3>
+      <div class="diagram">
+        <div class="entity fact "><h4><button data-table="fct_county_self_care">fct_county_self_care</button></h4><p>One row per county, for people 65 and over</p><ul><li class=key>county_code <span>key, joins</span></li><li>population_65_plus_count</li><li>self_care_difficulty_65_plus_count</li><li>self_care_difficulty_65_plus_margin</li></ul></div>
+        <button class="join " data-join="self_care"><span class="on">county_code</span><span class="line"></span><span class="ends"><span>one</span><span>one</span></span></button>
+        <div class="entity dim "><h4><button data-table="dim_county">dim_county</button></h4><p>One row per county</p><ul><li class=key>county_code <span>key</span></li><li>county_name</li><li>state</li><li>state_name</li></ul></div>
+        <button class="join " data-join="county_home_health"><span class="on">county_code</span><span class="line"></span><span class="ends"><span>one</span><span>many</span></span></button>
+        <div class="entity fact "><h4><button data-table="fct_county_home_health_year">fct_county_home_health_year</button></h4><p>One row per county and year</p><ul><li class=key>county_year_key <span>key</span></li><li class=key>county_code <span>joins</span></li><li>original_medicare_beneficiary_count</li><li>home_health_user_count</li><li>is_home_health_hidden</li></ul></div>
+        <div class="builds"><span>These three build the comparison</span></div>
+        <div class="entity mart result"><h4><button data-table="county_need_vs_use">county_need_vs_use</button></h4><p>One row per county, compared with its state</p><ul><li class=key>county_code <span>key</span></li><li>need_percentage</li><li>use_percentage</li><li>use_for_need_score</li><li>is_high_need_low_use</li></ul></div>
+      </div>
+
+      <h3>Agencies and states</h3>
+      <div class="diagram">
+        <div class="entity dim "><h4><button data-table="dim_agency">dim_agency</button></h4><p>One row per agency</p><ul><li class=key>provider_id <span>key</span></li><li>provider_name</li><li>ownership_type</li><li>star_rating</li></ul></div>
+        <button class="join " data-join="agency"><span class="on">provider_id</span><span class="line"></span><span class="ends"><span>one</span><span>many</span></span></button>
+        <div class="entity fact "><h4><button data-table="fct_agency_year">fct_agency_year</button></h4><p>One row per agency and year</p><ul><li class=key>agency_year_key <span>key</span></li><li class=key>provider_id <span>joins</span></li><li class=key>state, year <span>joins</span></li><li>beneficiary_distinct_count</li><li>total_episode_count</li></ul></div>
+        <button class="join " data-join="agency_state"><span class="on">state, year</span><span class="line"></span><span class="ends"><span>many</span><span>one</span></span></button>
+        <div class="entity fact "><h4><button data-table="fct_state_year">fct_state_year</button></h4><p>One row per state and year</p><ul><li class=key>state_year_key <span>key</span></li><li class=key>state, year <span>joins</span></li><li>beneficiary_distinct_count</li><li>total_episode_count</li></ul></div>
+        <p class="why">States have their own fact table because some patients use more than one agency. Adding agencies together would count those patients more than once.</p>
+        <button class="join down" data-join="diagnosis"><span class="on">state, year</span><span class="line"></span><span class="ends"><span>one</span><span>many</span></span></button>
+        <div class="entity fact last"><h4><button data-table="fct_state_diagnosis_year">fct_state_diagnosis_year</button></h4><p>One row per state, year, and main reason for care</p><ul><li class=key>state_diagnosis_year_key <span>key</span></li><li class=key>state, year <span>joins</span></li><li>diagnosis</li><li>episode_percentage</li><li>episodes_per_100_patients</li></ul></div>
+      </div>
+    </div>
+  </section>
+
   <section class="about">
     <div class="wrap">
       <div>
         <h2>How it works</h2>
-        <p>Python pulls the data from the CMS API, dbt cleans and tests it, and a semantic layer defines each metric once. The metric queries here are written by MetricFlow from those definitions.</p>
+        <p>Python pulls the data from CMS and Census Bureau APIs, dbt cleans and tests it, and a semantic layer defines the state metrics once. MetricFlow writes the SQL for those metrics from their definitions.</p>
         <p>Queries run in your browser with DuckDB, so you can't break anything. <a href="https://github.com/d-zam/home-health-market-explorer">See the code on GitHub</a>.</p>
-        <p>Source: CMS Medicare Post-Acute Care Utilization, 2024. Covers Original Medicare only, not Medicare Advantage.</p>
+        <p>Sources: Census Bureau American Community Survey, 2020 to 2024. CMS Medicare Geographic Variation and Post-Acute Care Utilization, 2024. The CMS data covers Original Medicare only, not Medicare Advantage.</p>
+        <p>The data can't show whether the people who have difficulty are the ones getting care. A county that stands out is a place to look closer, not proof that anyone is going without.</p>
       </div>
       <div>
         <h2>Tables you can query</h2>
@@ -220,6 +300,29 @@ function pickQuestion(query, button) {
   if (connection) setStatus(READY);
 }
 
+// Load a query from the diagram, and move up to the editor
+function openQuery(query) {
+  pickQuestion(query, null);
+  const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el("title").scrollIntoView({ behavior: smooth ? "smooth" : "auto" });
+  el("sql").focus({ preventScroll: true });
+}
+
+function showModel(site) {
+  document.querySelectorAll("[data-join]").forEach((button) => {
+    button.addEventListener("click", () => openQuery(site.joins[button.dataset.join]));
+    button.setAttribute("aria-label", site.joins[button.dataset.join].question);
+  });
+  document.querySelectorAll("[data-table]").forEach((button) => {
+    const table = button.dataset.table;
+    button.addEventListener("click", () => openQuery({
+      question: `Look at ${table}`,
+      note: "The first 100 rows.",
+      sql: `SELECT *\nFROM ${table}\nLIMIT 100`,
+    }));
+  });
+}
+
 function showPage(site) {
   for (const query of site.queries) {
     const button = document.createElement("button");
@@ -258,6 +361,7 @@ try {
   if (!response.ok) throw new Error("Couldn't load site.json");
   const site = await response.json();
   showPage(site);
+  showModel(site);
   setStatus("Starting the database. The first visit takes a few seconds.");
   connection = await loadTables(await startDatabase(), site.tables);
   el("run").disabled = false;
