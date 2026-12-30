@@ -95,6 +95,50 @@ models:
       - name: episodes_per_100_patients
         description: "Estimated episodes for this reason, per 100 home health patients in the state. Do not sum across states."
 
+  - name: fct_county_home_health_year
+    description: "Who gets home health care. One row per county and year, among people on Original Medicare. DC and Puerto Rico aren't in this source."
+    columns:
+      - name: county_year_key
+        description: "Unique key: county and year."
+        data_tests:
+          - unique
+          - not_null
+      - name: county_code
+        description: "Joins to dim_county."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_county')
+                field: county_code
+      - name: is_home_health_hidden
+        description: "True when CMS hid the home health values. They are null, not zero."
+      - name: home_health_user_count
+        description: "People on Original Medicare who used home health. Can be summed across counties, but hidden counties will be missing."
+      - name: home_health_user_percentage
+        description: "Percent of Original Medicare, as published by CMS. Don't average it across counties. Divide the counts instead."
+      - name: home_health_episodes_per_1000
+        description: "Per 1,000 people on Original Medicare, as published by CMS."
+
+  - name: fct_county_self_care
+    description: "Who needs help with daily life. One row per county, for people 65 and over living outside institutions. Survey answers pooled from 2020 to 2024."
+    columns:
+      - name: county_code
+        description: "Unique key. Joins to dim_county."
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_county')
+                field: county_code
+      - name: population_65_plus_count
+        description: "Everyone 65 and over, not only those with difficulty."
+      - name: self_care_difficulty_65_plus_count
+        description: "People 65 and over with difficulty dressing or bathing. A survey estimate."
+      - name: self_care_difficulty_65_plus_margin
+        description: "Approximate margin of error for that estimate. If it's more than half the estimate, treat the county with caution."
+
 # Dimension tables
   - name: dim_agency
     description: "One row per agency, with its current quality ratings. The ratings cover 2025, so don't compare them directly with 2024 care. Agencies without a quality record are kept, with has_quality_record set to false."
@@ -103,4 +147,21 @@ models:
         description: "CMS Certification Number. Joins to fct_agency_year."
         data_tests:
           - unique
+          - not_null
+
+  - name: dim_county
+    description: "One row per county. Shared by the county fact tables."
+    columns:
+      - name: county_code
+        description: "Five-digit county code (FIPS), kept as text."
+        data_tests:
+          - unique
+          - not_null
+      - name: county_name
+        description: "County name without the state, such as Bucks County."
+        data_tests:
+          - not_null
+      - name: state
+        description: "Two-letter code. Matches state in fct_state_year."
+        data_tests:
           - not_null

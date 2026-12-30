@@ -64,17 +64,26 @@ sources:
           meta:
             external_location: "data/raw/home_health_quality.jsonl"
 
-      - name: home_health_zips
-        description: "ZIP codes each home health agency is listed as serving. One row per agency and ZIP code. From the CMS archive dated November 2025, downloaded by hand."
+      - name: medicare_geography_county
+        description: "How much health care people on Original Medicare used in 2024. One row per county, with about 250 columns. An asterisk (*) means CMS hid the value, often because fewer than 11 people used the service."
         config:
           meta:
-            external_location: "read_csv('data/raw/home_health_zips.csv', all_varchar = true)"
+            external_location: "read_json('data/raw/medicare_geography_county.jsonl', map_inference_threshold = -1)"
 
   - name: cdc
     description: "Public health data from the Centers for Disease Control and Prevention."
     tables:
-      - name: places
-        description: "CDC PLACES estimates of disability among adults. One row per ZIP code area and measure. Estimates are modeled from a 2023 survey and cover all adults, not only people on Medicare."
+      - name: places_county
+        description: "CDC PLACES estimates of disability among adults, by county. One row per county, measure, and estimate type. Pennsylvania and Kentucky are missing, because they didn't collect enough survey data in 2023."
         config:
           meta:
-            external_location: "data/raw/cdc_places.jsonl"
+            external_location: "data/raw/cdc_places_county.jsonl"
+
+  - name: census
+    description: "American Community Survey data from the US Census Bureau."
+    tables:
+      - name: self_care_county
+        description: "Table B18106, answers pooled from 2020 to 2024. How many people 65 and over have difficulty dressing or bathing. One row per county. Leaves out people living in institutions, such as nursing homes."
+        config:
+          meta:
+            external_location: "data/raw/census_self_care_county.jsonl"

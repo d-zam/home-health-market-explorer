@@ -15,6 +15,11 @@ select
     cast(TOT_EPSD_STAY_CNT as integer) as total_episode_count,
     cast(TOT_SRVC_DAYS as integer) as total_service_days,
 
+    -- visits by type of help: CMS sends * when it hides a small number
+    cast(nullif(NRSNG_VISITS_CNT, '*') as integer) as nursing_visit_count,
+    cast(nullif(AIDE_VISITS_CNT, '*') as integer) as aide_visit_count,
+    cast(nullif(MSW_VISITS_CNT, '*') as integer) as social_work_visit_count,
+
     -- payments
     cast(TOT_CHRG_AMT as decimal(18, 2)) as total_charge_amount,
     cast(TOT_MDCR_PYMT_AMT as decimal(18, 2)) as total_medicare_payment_amount,
