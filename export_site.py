@@ -11,7 +11,7 @@ import duckdb
 
 DATABASE = "data/home_health.duckdb"
 OUTPUT = Path("docs/data")
-TABLES = ["fct_state_year", "fct_agency_year", "fct_state_diagnosis_year"]
+TABLES = ["fct_state_year", "fct_agency_year", "fct_state_diagnosis_year", "county_need_vs_use"]
 
 # "metric" presets get their SQL from MetricFlow, so the site always matches the semantic layer.
 # "sql" presets are written by hand, for questions that don't use a metric.

@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Help at home, county by county, by Dasha Zamora</title>
+<meta name="description" content="A county map comparing how many older people have difficulty dressing or bathing with how many people on Medicare use home health care.">
+<style>
+@font-face { font-family: "Gabarito"; font-weight: 400 900; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/@fontsource-variable/gabarito@6.0.0/files/gabarito-latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: "Atkinson"; font-weight: 200 800; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/@fontsource-variable/atkinson-hyperlegible-next@6.0.0/files/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2"); }
+
+:root {
+  --lime: #c6f25c;
+  --lime-light: #e6fab5;
+  --pink: #ff9fc8;
+  --pink-light: #ffd9e8;
+  --yellow: #ffe95c;
+  --yellow-light: #fff6bd;
+  --ink: #40122f;
+  --paper: #ffffff;
+}
+
+
+/* Map colors: pink means lower use than difficulty suggests, green means higher */
+:root {
+  --much-lower: #b82c76;
+  --lower: #f3a0c6;
+  --in-line: #efebed;
+  --higher: #b5dd6a;
+  --much-higher: #5f8a14;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.55 "Atkinson", system-ui, sans-serif; }
+h1, h2, h3 { font-family: "Gabarito", system-ui, sans-serif; line-height: 1.1; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(2.25rem, 5vw, 3.5rem); font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: 1.5rem; font-weight: 700; }
+p { margin: 0; max-width: 65ch; }
+a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+a:hover { background: var(--yellow); }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.wrap { width: min(1120px, 100% - 3rem); margin-inline: auto; }
+
+header { background: var(--lime-light); padding-block: 2rem 3rem; }
+header nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+header h1 { margin-top: 1.75rem; }
+header p { margin-top: 1rem; font-size: 1.1875rem; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: end; padding-block: 2.5rem 1rem; }
+label { font-weight: 650; display: grid; gap: 0.3rem; }
+select { padding: 0.6rem 0.8rem; border: 2px solid var(--ink); border-radius: 6px; background: var(--paper); color: inherit; font: inherit; }
+#summary { flex: 1 1 20rem; }
+
+#legendTitle { font-weight: 650; }
+.legend { list-style: none; display: flex; flex-wrap: wrap; gap: 0.3rem 1.25rem; margin: 0.5rem 0 0; padding: 0; font-size: 0.9375rem; }
+.legend li { display: flex; align-items: center; gap: 0.45rem; }
+.legend svg { width: 1.15rem; height: 1.15rem; flex: none; }
+
+.main { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 2.5rem; align-items: start; padding-bottom: 3rem; }
+.map { position: relative; }
+.map > svg { display: block; width: 100%; max-height: 76vh; margin-top: 1rem; overflow: visible; }
+.county { stroke: var(--ink); stroke-width: 0.6; stroke-linejoin: round; vector-effect: non-scaling-stroke; cursor: pointer; outline: none; }
+.county.flagged { stroke-width: 2.4; }
+.county:hover, .county:focus-visible { stroke-width: 3; }
+.county.selected { stroke-width: 3.5; stroke-dasharray: 5 4; }
+.b1 { fill: var(--much-lower); } .b2 { fill: var(--lower); } .b3 { fill: var(--in-line); }
+.b4 { fill: var(--higher); } .b5 { fill: var(--much-higher); } .none { fill: url(#hatch); }
+#tip { position: absolute; pointer-events: none; padding: 0.35rem 0.7rem; background: var(--ink); color: var(--paper); font-size: 0.9375rem; white-space: nowrap; border-radius: 4px; transform: translate(-50%, calc(-100% - 12px)); }
+
+.panel { background: var(--yellow-light); padding: 1.5rem; }
+.panel p + p, .panel h2 + p, .panel table + p { margin-top: 0.75rem; }
+.score { display: flex; align-items: baseline; gap: 0.75rem; margin-top: 0.75rem; }
+.score strong { font: 800 3.25rem/1 "Gabarito", system-ui, sans-serif; }
+.panel table { width: 100%; margin-top: 1rem; border-collapse: collapse; font-size: 0.9375rem; }
+.panel th, .panel td { padding: 0.45rem 0 0.45rem 0.9rem; border-top: 1px solid var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+.panel th:first-child { text-align: left; font-weight: 400; padding-left: 0; }
+.panel thead th { border-top: 0; font-weight: 650; }
+
+.list { padding-bottom: 3rem; }
+summary { cursor: pointer; font-weight: 650; }
+.scroll { max-height: 26rem; overflow: auto; margin-top: 0.75rem; }
+.scroll table { border-collapse: collapse; width: 100%; font-size: 1rem; }
+.scroll th { position: sticky; top: 0; background: var(--lime); text-align: left; }
+.scroll th, .scroll td { padding: 0.45rem 0.9rem; white-space: nowrap; }
+.scroll tbody tr:nth-child(even) { background: var(--yellow-light); }
+.scroll .number { text-align: right; font-variant-numeric: tabular-nums; }
+
+.about { background: var(--pink-light); padding-block: 3rem; }
+.about .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem 3rem; }
+.about p { margin-top: 0.75rem; }
+
+@media (max-width: 800px) {
+  .main, .about .wrap { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <nav>
+      <a href="https://www.daryazamora.com/">Dasha Zamora</a>
+      <a href="./">Query the data</a>
+    </nav>
+    <h1>Help at home, county by county</h1>
+    <p>Some counties have many older people who find it hard to dress or bathe, but fewer people using home health care than you'd expect. Pick a state to see where.</p>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="controls">
+      <label>State <select id="state"></select></label>
+      <p id="summary" role="status">Loading the map</p>
+    </div>
+    <p id="legendTitle">Home health use, compared with what you'd expect from difficulty</p>
+    <ul class="legend" id="legend" aria-labelledby="legendTitle"></ul>
+    <div class="main">
+      <div class="map" id="map"></div>
+      <section class="panel" id="panel" aria-live="polite"></section>
+    </div>
+    <details class="list">
+      <summary id="listTitle">See every county as a table</summary>
+      <div class="scroll" id="table" tabindex="0" role="region" aria-label="All counties in this state"></div>
+    </details>
+  </div>
+
+  <section class="about">
+    <div class="wrap">
+      <div>
+        <h2>What the score means</h2>
+        <p>Each county is compared with its own state. 100 means home health use is in line with how many older people have difficulty. 50 means about half as much use as you'd expect, and 200 means about twice as much.</p>
+        <p>For example, if difficulty is twice the state's rate and use is the same as the state's rate, the score is 50.</p>
+        <p>Counties with a thick outline stand out the most. Difficulty is at least 20% above the state's rate, and use is at least 20% below it.</p>
+      </div>
+      <div>
+        <h2>What it can't tell you</h2>
+        <p>This doesn't show whether people who have difficulty are getting help. Some may have family, Medicaid, or other care that isn't counted here. A low score is a reason to look closer, not proof that anyone is going without.</p>
+        <p>Because counties are compared with their own state, a state that is low everywhere won't stand out.</p>
+        <p>Sources: Census Bureau American Community Survey, 2020 to 2024, for people 65 and over who have difficulty dressing or bathing. CMS Medicare Geographic Variation, 2024, for people on Original Medicare who used home health. Medicare Advantage isn't included. <a href="https://github.com/d-zam/home-health-market-explorer">See the code on GitHub</a>.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const STATE_NAMES = {AL:"Alabama",AK:"Alaska",AZ:"Arizona",AR:"Arkansas",CA:"California",CO:"Colorado",CT:"Connecticut",DE:"Delaware",FL:"Florida",GA:"Georgia",HI:"Hawaii",ID:"Idaho",IL:"Illinois",IN:"Indiana",IA:"Iowa",KS:"Kansas",KY:"Kentucky",LA:"Louisiana",ME:"Maine",MD:"Maryland",MA:"Massachusetts",MI:"Michigan",MN:"Minnesota",MS:"Mississippi",MO:"Missouri",MT:"Montana",NE:"Nebraska",NV:"Nevada",NH:"New Hampshire",NJ:"New Jersey",NM:"New Mexico",NY:"New York",NC:"North Carolina",ND:"North Dakota",OH:"Ohio",OK:"Oklahoma",OR:"Oregon",PA:"Pennsylvania",RI:"Rhode Island",SC:"South Carolina",SD:"South Dakota",TN:"Tennessee",TX:"Texas",UT:"Utah",VT:"Vermont",VA:"Virginia",WA:"Washington",WV:"West Virginia",WI:"Wisconsin",WY:"Wyoming"};
+
+// The score groups, from lowest to highest. Each covers scores up to and including "max".
+const GROUPS = [
+  { css: "b1", max: 49, label: "Under 50: much lower than expected" },
+  { css: "b2", max: 79, label: "50 to 79: lower than expected" },
+  { css: "b3", max: 125, label: "80 to 125: about as expected" },
+  { css: "b4", max: 200, label: "126 to 200: higher than expected" },
+  { css: "b5", max: Infinity, label: "Over 200: much higher than expected" },
+];
+
+const WHY_NOT = {
+  "use hidden by CMS": "CMS hides home health numbers here, because so few people used it.",
+  "need too uncertain": "Too few people were surveyed here to be sure how many have difficulty.",
+};
+
+const HATCH = `<defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#fff"/><rect width="1.6" height="7" fill="#a89aa3"/></pattern></defs>`;
+
+const el = (id) => document.getElementById(id);
+let shapes;
+let counties; // every county, looked up by its code
+
+const groupOf = (county) => (county.score === null ? "none" : GROUPS.find((g) => county.score <= g.max).css);
+const percent = (value) => (value === null ? "Unknown" : `${value.toFixed(1)}%`);
+
+// Turn the CSV into one object per county. No value in this file contains a comma.
+function readCounties(text) {
+  const [header, ...lines] = text.trim().split(/\r?\n/).map((line) => line.split(","));
+  const number = (value) => (value === "" ? null : Number(value));
+  return new Map(lines.map((line) => {
+    const row = Object.fromEntries(header.map((name, i) => [name, line[i]]));
+    return [row.county_code, {
+      code: row.county_code,
+      name: row.county_name,
+      state: row.state,
+      people: number(row.self_care_difficulty_65_plus_count),
+      difficulty: number(row.need_percentage),
+      margin: number(row.need_margin_percentage),
+      stateDifficulty: number(row.state_need_percentage),
+      use: number(row.use_percentage),
+      stateUse: number(row.state_use_percentage),
+      score: number(row.use_for_need_score),
+      status: row.comparison_status,
+      flagged: row.is_high_need_low_use === "true",
+      evidence: row.evidence,
+    }];
+  }));
+}
+
+function showLegend() {
+  const items = GROUPS.map((g) => [g.css, g.label, 0.6])
+    .concat([["none", "Can't be compared", 0.6], ["b1", "Thick outline: stands out", 3], ["b3", "Dashed outline: selected", 2.5, "4 3"]]);
+  el("legend").innerHTML = items.map(([css, label, width, dash = "none"]) =>
+    `<li><svg viewBox="0 0 20 20" aria-hidden="true"><rect class="${css}" x="2" y="2" width="16" height="16" stroke="#40122f" stroke-width="${width}" stroke-dasharray="${dash}"/></svg>${label}</li>`).join("");
+}
+
+function make(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function showCounty(county) {
+  document.querySelectorAll(".county").forEach((path) => path.classList.toggle("selected", path.dataset.code === county.code));
+  // Move the chosen county to the top, so its outline isn't covered by its neighbors
+  const chosen = document.querySelector(`.county[data-code="${county.code}"]`);
+  if (chosen.nextSibling) chosen.parentNode.append(chosen);
+
+  const panel = el("panel");
+  panel.replaceChildren(make("h2", county.name));
+
+  if (county.score === null) {
+    panel.append(make("p", `No score. ${WHY_NOT[county.status]}`));
+  } else {
+    const score = make("div", undefined, "score");
+    score.append(make("strong", String(county.score)), make("span", `use is ${GROUPS.find((g) => county.score <= g.max).label.split(": ")[1]}`));
+    panel.append(score);
+  }
+
+  const table = make("table");
+  const head = table.createTHead().insertRow();
+  ["", "County", "State"].forEach((text) => head.append(make("th", text)));
+  const body = table.createTBody();
+  [["65+ with difficulty dressing or bathing", county.difficulty, county.stateDifficulty],
+   ["On Original Medicare and used home health", county.use, county.stateUse]].forEach(([text, here, state]) => {
+    const row = body.insertRow();
+    row.append(make("th", text), make("td", percent(here)), make("td", percent(state)));
+  });
+  panel.append(table);
+
+  if (county.people !== null) {
+    panel.append(make("p", `About ${county.people.toLocaleString("en-US")} people 65 and over have difficulty. The survey's margin of error is ${county.margin.toFixed(1)} points either way.`));
+  }
+  if (county.flagged) {
+    panel.append(make("p", county.evidence === "stronger"
+      ? "This county stands out, and the evidence is stronger: difficulty is above the state's rate even after the margin of error."
+      : "This county stands out, but the evidence is weaker: difficulty could be close to the state's rate once you allow for the margin of error."));
+  }
+}
+
+function showTable(list) {
+  const table = make("table");
+  const head = table.createTHead().insertRow();
+  ["County", "Score", "Have difficulty", "Used home health", "Stands out"].forEach((text, i) => {
+    const th = make("th", text, i > 0 && i < 4 ? "number" : "");
+    th.scope = "col";
+    head.append(th);
+  });
+  const body = table.createTBody();
+  for (const c of list) {
+    const row = body.insertRow();
+    row.append(
+      make("td", c.name),
+      make("td", c.score === null ? "None" : String(c.score), "number"),
+      make("td", percent(c.difficulty), "number"),
+      make("td", c.use === null ? "Hidden" : percent(c.use), "number"),
+      make("td", c.flagged ? `Yes, ${c.evidence} evidence` : "")
+    );
+  }
+  el("table").replaceChildren(table);
+}
+
+function showState(state) {
+  const { width, height, counties: outlines } = shapes[state];
+  // Lowest scores first, and counties without a score last
+  const list = Object.keys(outlines).map((code) => counties.get(code))
+    .sort((a, b) => (a.score ?? Infinity) - (b.score ?? Infinity) || a.name.localeCompare(b.name));
+  const flagged = list.filter((c) => c.flagged);
+  const missing = list.filter((c) => c.score === null).length;
+
+  // Draw plain counties first, so the thick outlines sit on top
+  const order = [...list.filter((c) => !c.flagged), ...flagged];
+  el("map").innerHTML = `<svg viewBox="-4 -4 ${width + 8} ${height + 8}" role="group" aria-label="Map of ${STATE_NAMES[state]} counties">${HATCH}<g>${
+    order.map((c) => `<path class="county ${groupOf(c)}${c.flagged ? " flagged" : ""}" d="${outlines[c.code]}" data-code="${c.code}" tabindex="0" role="button" aria-label="${c.name}, ${c.score === null ? "no score" : "score " + c.score}"/>`).join("")
+  }</g></svg><div id="tip" hidden></div>`;
+
+  const count = flagged.length === 1 ? "1 county stands out" : `${flagged.length || "No"} counties stand out`;
+  const rest = missing ? ` ${missing} of ${list.length} can't be compared.` : "";
+  el("summary").textContent = `${count} in ${STATE_NAMES[state]}.${rest}`;
+  el("listTitle").textContent = `See all ${list.length} ${STATE_NAMES[state]} counties as a table`;
+  showTable(list);
+
+  // Start on the county that stands out with the most people affected, or the lowest score
+  const start = [...flagged].sort((a, b) => b.people - a.people)[0] ?? list[0];
+  showCounty(start);
+  history.replaceState(null, "", `?state=${state}`);
+}
+
+function setUpMap() {
+  const map = el("map");
+  const countyAt = (event) => counties.get(event.target.closest?.(".county")?.dataset.code);
+  map.addEventListener("click", (event) => { const c = countyAt(event); if (c) showCounty(c); });
+  map.addEventListener("keydown", (event) => {
+    const c = countyAt(event);
+    if (c && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      showCounty(c);
+      map.querySelector(".selected").focus();
+    }
+  });
+  map.addEventListener("pointermove", (event) => {
+    const tip = el("tip");
+    const c = event.pointerType === "mouse" ? countyAt(event) : null;
+    if (!tip) return;
+    tip.hidden = !c;
+    if (!c) return;
+    tip.textContent = `${c.name}: ${c.score === null ? "no score" : c.score}`;
+    const box = map.getBoundingClientRect();
+    const half = tip.offsetWidth / 2;
+    tip.style.left = `${Math.min(Math.max(event.clientX - box.left, half), box.width - half)}px`;
+    tip.style.top = `${event.clientY - box.top}px`;
+  });
+  map.addEventListener("pointerleave", () => { el("tip").hidden = true; });
+}
+
+async function load(path) {
+  const response = await fetch(path);
+  if (!response.ok) throw new Error(`Couldn't load ${path}`);
+  return response;
+}
+
+async function start() {
+  const [shapeFile, countyFile] = await Promise.all([load("data/county_shapes.json"), load("data/county_need_vs_use.csv")]);
+  shapes = await shapeFile.json();
+  counties = readCounties(await countyFile.text());
+
+  for (const [code, name] of Object.entries(STATE_NAMES)) el("state").append(new Option(name, code));
+  const asked = new URLSearchParams(location.search).get("state")?.toUpperCase();
+  el("state").value = STATE_NAMES[asked] ? asked : "KY";
+  el("state").addEventListener("change", () => showState(el("state").value));
+  showLegend();
+  setUpMap();
+  showState(el("state").value);
+}
+
+start().catch((error) => { el("summary").textContent = `The map couldn't load. Refresh to try again. (${error.message})`; });
+</script>
+</body>
+</html>

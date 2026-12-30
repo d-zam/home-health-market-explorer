@@ -88,6 +88,13 @@ select
     round(100 * (need_pct / state_need_pct - 1)) as need_vs_state_percentage,
     round(100 * (use_pct / state_use_pct - 1)) as use_vs_state_percentage,
 
+    -- 100 means use is in line with need, compared with the state. 50 means about half as much use
+    -- as need would suggest, and 200 means about twice as much.
+    case
+        when comparison_status = 'compared'
+            then round(100 * (use_pct / state_use_pct) / (need_pct / state_need_pct))
+    end as use_for_need_score,
+
     comparison_status,
     is_high_need_low_use,
     case

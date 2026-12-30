@@ -156,6 +156,8 @@ models:
         description: "How far need is from the state's rate. 25 means 25 percent above it."
       - name: use_vs_state_percentage
         description: "How far use is from the state's rate. -25 means 25 percent below it."
+      - name: use_for_need_score
+        description: "How use compares with need, given the state's rates. 100 is in line, 50 is about half as much use as need would suggest, and 200 is about twice as much. Null when the county can't be compared. It doesn't show whether the people with difficulty are the ones getting care."
       - name: comparison_status
         description: "Whether the county could be compared, and if not, why."
         data_tests:
